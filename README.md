@@ -290,31 +290,3 @@ process is still using the camera:
 ```bash
 fuser /dev/video0
 ```
-
-## GitHub Upload
-
-From this folder:
-
-```bash
-cd /home/hyago/Desktop/EyesOn-sk
-git init
-git add .
-git status
-git commit -m "Add Hailo ONNX EyesOn experiments and benchmarks"
-git branch -M main
-git remote add origin https://github.com/YOUR_USER/YOUR_REPOSITORY.git
-git push -u origin main
-```
-
-If GitHub rejects large model files, install Git LFS and track them:
-
-```bash
-git lfs install
-git lfs track "*.pkl"
-git lfs track "*.onnx.data"
-git lfs track "*.dat"
-git add .gitattributes
-git add .
-git commit -m "Track model files with Git LFS"
-git push -u origin main
-```
