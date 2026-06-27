@@ -31,25 +31,6 @@ gaze path with an ONNX Runtime path whenever possible.
   - `benchmarks/targets_4regions.csv`
 - Four-point pixel benchmark protocol:
   - `benchmarks/targets_4points.csv`
-- IEEE-ready LaTeX tables generated under `benchmarks/results/`.
-
-## Repository Notes
-
-This folder was created as a clean GitHub-ready snapshot. It excludes virtual
-environments, Python caches, logs, large datasets, and the upstream
-`hailo-apps-infra` clone.
-
-The following model/data files are intentionally kept because the current
-scripts depend on them:
-
-- `models/L2CSNet_gaze360.pkl`
-- `models/l2cs_gaze360_resnet50.onnx`
-- `models/l2cs_gaze360_resnet50.onnx.data`
-- `mouse_clicks/shape_predictor_68_face_landmarks.dat`
-
-These files are close to the GitHub single-file limit. If GitHub rejects them,
-use Git LFS or keep them outside the repository and document where to place
-them locally.
 
 ## Hardware and Runtime Requirements
 
