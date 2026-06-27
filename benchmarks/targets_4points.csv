@@ -1,0 +1,5 @@
+target_id,x_target,y_target,duration_seconds,discard_seconds
+1,480,270,5,1
+2,1440,270,5,1
+3,480,810,5,1
+4,1440,810,5,1

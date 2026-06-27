@@ -1,0 +1,8 @@
+# L2CS model script for Hailo-8/Hailo-8L with ImageNet-style preprocessing on chip.
+# Training normalization:
+# mean=[0.485, 0.456, 0.406]
+# std=[0.229, 0.224, 0.225]
+# Hailo normalization uses values scaled by 255.
+
+input_normalization = normalization([123.675, 116.28, 103.53], [58.395, 57.12, 57.375])
+performance_param(compiler_optimization_level=max)

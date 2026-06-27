@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+venv*/
+env/
+ENV/
+
+# Local IDE/session files
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.agents/
+.codex/
+
+# Runtime logs and crash dumps
+*.log
+hailort*.log
+core
+core.*
+
+# Large/generated local datasets and captures
+datasets/
+hailo-apps-infra/
+models/l2cs_face_crops/
+
+# OS files
+.DS_Store
+Thumbs.db

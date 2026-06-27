@@ -1,0 +1,2 @@
+number_of_samples,mae_pixels,rmse_pixels,median_error_pixels,std_error_pixels,min_error_pixels,max_error_pixels,p95_error_pixels,region_accuracy_percent
+68,356.462329,383.278812,362.309227,140.844793,51.188932,560.085650,539.025576,89.705882
