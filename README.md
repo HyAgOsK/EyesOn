@@ -1,48 +1,80 @@
 # EyesOn-SK
 
-EyesOn-SK is an experimental Raspberry Pi + Hailo-8L version of the EyesOn
-eye-gaze interaction system. This copy contains the code used to run the
-project with Hailo face detection, ONNX Runtime gaze estimation, optional
-PyTorch fallback, blink-based clicking, cursor visualization, and article-ready
-benchmark scripts.
+EyesOn-SK is an eye-gaze interaction system designed for Raspberry Pi with
+Hailo-8L acceleration. The project combines gaze estimation, screen calibration,
+cursor control, blink-based clicking, and region-based evaluation for assistive
+human-computer interaction.
 
-The main goal of this version is to reduce CPU pressure on the Raspberry Pi by
-moving face detection to Hailo and by replacing the original PyTorch `.pkl`
-gaze path with an ONNX Runtime path whenever possible.
+The system uses Hailo for real-time face detection and ONNX Runtime for L2CS
+gaze estimation. This design reduces the CPU load compared with the original
+CPU-heavy pipeline while preserving the interaction flow of the EyesOn system.
 
-## What Was Added
+## Technical Basis
 
-- Hailo SCRFD face detection integration through `hailo_utils.py`.
-- Hailo-based calibration scripts:
-  - `calibration_4points_hailo.py`
-  - `calibration_5points_hailo.py`
-- Hailo demo application:
-  - `demo3_hailo.py`
-- ONNX-only fallback demo:
-  - `demo3_onnx.py`
-- ONNX L2CS gaze wrapper:
-  - `l2cs_onnx.py`
-- Optional Hailo L2CS gaze wrapper:
-  - `l2cs_hailo.py`
-- Benchmark scripts for paper evaluation:
-  - `benchmarks/measure_gaze_error.py`
-  - `benchmarks/measure_gaze_error_4regions.py`
-- Four-region benchmark protocol:
-  - `benchmarks/targets_4regions.csv`
-- Four-point pixel benchmark protocol:
-  - `benchmarks/targets_4points.csv`
+EyesOn-SK is based on the EyesOn eye-gaze interaction concept and uses the
+following components as technical references:
 
-## Hardware and Runtime Requirements
+- **L2CS-Net / Gaze360** for pitch and yaw gaze estimation.
+- **SCRFD face detection** executed on Hailo-8L.
+- **Four-point screen calibration** to map gaze angles to screen coordinates.
+- **Block-based interaction**, where gaze is interpreted as navigation over
+  interface regions rather than as a high-precision free cursor.
+- **Blink detection** for click activation.
 
-Tested target:
+The evaluation protocol therefore includes both pixel error and region
+classification accuracy, with emphasis on the four-region benchmark because it
+matches the block-based interaction model.
+
+## Main Files
+
+Core applications:
+
+- `demo3_hailo.py`: main EyesOn demo using Hailo face detection.
+- `demo3_onnx.py`: ONNX-only fallback without Hailo.
+- `calibration_4points_hailo.py`: four-point calibration using Hailo face detection.
+- `calibration_5points_hailo.py`: optional five-point calibration experiment.
+
+Inference and Hailo integration:
+
+- `hailo_utils.py`: Hailo/GStreamer face detection runner.
+- `hailo_face_detector.py`: standalone Hailo face detection utility.
+- `l2cs_onnx.py`: ONNX Runtime wrapper for L2CS gaze estimation.
+- `l2cs_hailo.py`: experimental wrapper for Hailo-based gaze estimation if an
+  L2CS HEF is available.
+- `eyeson_vis.py`: visualization and cursor utilities.
+
+Evaluation:
+
+- `benchmarks/measure_gaze_error.py`: pixel-level gaze error benchmark.
+- `benchmarks/measure_gaze_error_4regions.py`: four-region benchmark for the
+  block-based interface.
+- `benchmarks/targets_4points.csv`: four target centers for pixel error testing.
+- `benchmarks/targets_4regions.csv`: four 2x2 regions for region evaluation.
+
+Models and calibration:
+
+- `models/l2cs_gaze360_resnet50.onnx`
+- `models/l2cs_gaze360_resnet50.onnx.data`
+- `models/L2CSNet_gaze360.pkl`
+- `mouse_clicks/shape_predictor_68_face_landmarks.dat`
+- `avaliacoes/luiz/calib_file.csv`
+
+## Hardware Requirements
+
+Recommended target platform:
 
 - Raspberry Pi
-- Hailo-8L installed and working
+- Hailo-8L accelerator
 - USB camera or Raspberry Pi camera
-- HailoRT and Hailo Apps Python infrastructure available on the system
-- Python virtual environment created outside this repository
+- Display running a graphical desktop session
+- HailoRT and Hailo Python/GStreamer dependencies installed
 
-Useful Python packages:
+The default tested screen resolution is `1920x1080`.
+
+## Python Environment
+
+Create and activate a virtual environment outside the repository, then install
+the common Python dependencies:
 
 ```bash
 pip install numpy opencv-python pygame onnxruntime pyautogui dlib
@@ -54,40 +86,45 @@ Optional PyTorch fallback:
 pip install torch torchvision
 ```
 
-The Hailo Python packages are usually provided by the Hailo installation, not by
-`pip`.
+Hailo packages are normally provided by the Hailo installation and are not
+installed through `pip`.
 
-## Models
+## Model Files
 
-The default face detector is resolved from the Hailo resources by name:
+The ONNX gaze model is expected at:
+
+```text
+models/l2cs_gaze360_resnet50.onnx
+models/l2cs_gaze360_resnet50.onnx.data
+```
+
+The PyTorch fallback model is expected at:
+
+```text
+models/L2CSNet_gaze360.pkl
+```
+
+The blink-click landmark model is expected at:
+
+```text
+mouse_clicks/shape_predictor_68_face_landmarks.dat
+```
+
+The Hailo face detector can usually be resolved from installed Hailo resources:
 
 ```bash
 --hef scrfd_2.5g
 ```
 
-If your Hailo installation cannot resolve it automatically, pass the full HEF
-path:
+If automatic resolution fails, pass the full `.hef` path:
 
 ```bash
 --hef /path/to/scrfd_2.5g.hef
 ```
 
-The default ONNX gaze model is:
+## Calibration
 
-```bash
-models/l2cs_gaze360_resnet50.onnx
-```
-
-Keep the external data file next to it:
-
-```bash
-models/l2cs_gaze360_resnet50.onnx.data
-```
-
-## 1. Four-Point Hailo Calibration
-
-Run this first to generate the calibration file used by the demos and
-benchmarks:
+Run the four-point calibration before using the demo or benchmarks:
 
 ```bash
 python calibration_4points_hailo.py \
@@ -103,18 +140,19 @@ python calibration_4points_hailo.py \
   --output-csv avaliacoes/luiz/calib_file.csv
 ```
 
-For Raspberry Pi camera input, replace `--input usb` with:
+For Raspberry Pi camera input:
 
 ```bash
 --input rpi
 ```
 
-If the Pi camera produces a `FrameDurationLimits` error, use `--input usb` with
-a USB camera or adjust the Picamera2 controls for your camera.
+The calibration file stores pitch/yaw samples and the corresponding screen
+coordinates. The demo then builds a homography to project gaze estimates onto
+the screen.
 
-## 2. Hailo + ONNX Demo
+## Running the Hailo + ONNX Demo
 
-This runs face detection on Hailo and gaze estimation with ONNX Runtime:
+This command runs face detection on Hailo and gaze estimation with ONNX Runtime:
 
 ```bash
 python demo3_hailo.py \
@@ -134,16 +172,17 @@ python demo3_hailo.py \
 
 Useful options:
 
-- `--preview`: show the Hailo camera preview.
+- `--preview`: show the camera preview.
 - `--no-preview`: hide the camera preview.
 - `--cursor-mode absolute`: move the system cursor using calibrated gaze.
-- `--cursor-mode off`: debug gaze without moving the cursor.
-- `--blink-mode hailo-roi`: blink click using the Hailo face ROI.
+- `--cursor-mode off`: keep gaze debug output without moving the cursor.
+- `--blink-mode hailo-roi`: use the Hailo face region for blink-click detection.
 - `--blink-mode off`: disable blink clicking.
+- `--terminal-debug`: print gaze direction, cursor position, blink state, and FPS.
 
-## 3. ONNX-Only Demo Without Hailo
+## Running Without Hailo
 
-Use this if you want to debug without the Hailo pipeline:
+The ONNX-only demo uses OpenCV face detection and ONNX Runtime gaze estimation:
 
 ```bash
 python demo3_onnx.py \
@@ -159,10 +198,23 @@ python demo3_onnx.py \
   --cursor-smoothing 0.7
 ```
 
-## 4. Article-Compatible Four-Region Benchmark
+This mode is useful for debugging the gaze model and calibration without the
+Hailo pipeline.
 
-The paper interface is region/block based, not a high-precision free cursor.
-For that reason, the most appropriate benchmark is:
+## Four-Region Evaluation
+
+The main evaluation mode measures whether the predicted gaze falls inside the
+correct screen region. This is more representative of the EyesOn interface,
+because interaction is based on blocks/regions instead of exact pixel pointing.
+
+The screen is divided into four regions:
+
+- top-left
+- top-right
+- bottom-left
+- bottom-right
+
+Run:
 
 ```bash
 python benchmarks/measure_gaze_error_4regions.py \
@@ -177,42 +229,34 @@ python benchmarks/measure_gaze_error_4regions.py \
   --gaze-every 2
 ```
 
-This evaluates four 2x2 regions:
+The benchmark computes:
 
-- top-left
-- top-right
-- bottom-left
-- bottom-right
+- pixel error from the target region center;
+- MAE in pixels;
+- RMSE in pixels;
+- median error;
+- standard deviation;
+- minimum and maximum error;
+- P95 error;
+- region classification accuracy.
 
-Each sample is saved with:
+Generated outputs:
 
-- target center
-- predicted gaze coordinate
-- pixel error from the region center
-- predicted region
-- region hit or miss
+```text
+benchmarks/results/gaze_error_4regions_raw.csv
+benchmarks/results/gaze_error_4regions_summary.csv
+benchmarks/results/gaze_error_4regions_by_region.csv
+benchmarks/results/latex_table_error_4regions.tex
+benchmarks/results/latex_table_error_4regions_by_region.tex
+```
 
-Generated files:
+Existing files under `benchmarks/results/` are example outputs from a real local
+run and should be regenerated for each new hardware setup, calibration, or user
+position.
 
-- `benchmarks/results/gaze_error_4regions_raw.csv`
-- `benchmarks/results/gaze_error_4regions_summary.csv`
-- `benchmarks/results/gaze_error_4regions_by_region.csv`
-- `benchmarks/results/latex_table_error_4regions.tex`
-- `benchmarks/results/latex_table_error_4regions_by_region.tex`
+## Pixel-Level Evaluation
 
-The current measured run in this snapshot reported:
-
-- Samples: 68
-- MAE: 356.46 pixels
-- RMSE: 383.28 pixels
-- Region accuracy: 89.71%
-
-These are real measurement outputs from the local setup and should be rerun if
-the camera, calibration, user position, screen, or model configuration changes.
-
-## 5. Pixel Error Benchmark
-
-The original pixel-level benchmark is still available:
+A pixel-level benchmark is also available for comparison:
 
 ```bash
 python benchmarks/measure_gaze_error.py \
@@ -229,45 +273,46 @@ python benchmarks/measure_gaze_error.py \
   --run-name 4points
 ```
 
-Use the four-region benchmark above for the paper if the claim is about
-block-based navigation.
+For the EyesOn block-based interface, the four-region benchmark is the preferred
+metric for reporting interaction performance.
 
-## Output Files
+## Notes for Reproducibility
 
-Calibration output:
+- Recalibrate whenever the camera, user distance, display resolution, or
+  lighting changes.
+- Keep the face centered and stable during calibration.
+- Use the same screen resolution during calibration, demo execution, and
+  benchmarking.
+- ONNX Runtime warnings about `/sys/class/drm/card*` on Raspberry Pi are usually
+  harmless if inference continues.
+- If the Raspberry Pi camera raises a `FrameDurationLimits` error, use a USB
+  camera or adjust the Picamera2 controls for the specific camera.
 
-```text
-avaliacoes/luiz/calib_file.csv
-```
+## Repository Size
 
-Benchmark outputs:
+The repository includes model files required by the current scripts. Some are
+close to the GitHub single-file size limit:
 
-```text
-benchmarks/results/
-```
+- `models/L2CSNet_gaze360.pkl`
+- `models/l2cs_gaze360_resnet50.onnx.data`
+- `mouse_clicks/shape_predictor_68_face_landmarks.dat`
 
-The benchmark scripts do not invent results. They only write CSV and LaTeX
-files after a real run.
-
-## Troubleshooting
-
-ONNX Runtime warnings about `/sys/class/drm/card*` on Raspberry Pi are usually
-harmless if inference continues.
-
-If Hailo cannot find the face detector, use the full HEF path instead of
-`scrfd_2.5g`.
-
-If the cursor does not move, confirm that:
-
-- the desktop session allows `pyautogui`;
-- `--cursor-mode absolute` is enabled;
-- the calibration file matches the current screen resolution;
-- the script is running in the same graphical session where the cursor should
-move.
-
-If benchmark shutdown prints Hailo/GStreamer messages, check whether another
-process is still using the camera:
+If GitHub rejects these files, use Git LFS:
 
 ```bash
-fuser /dev/video0
+git lfs install
+git lfs track "*.pkl"
+git lfs track "*.onnx.data"
+git lfs track "*.dat"
+git add .gitattributes
 ```
+
+## Suggested Citation Context
+
+When describing the system, use wording similar to:
+
+> EyesOn-SK is based on the EyesOn gaze interaction approach and uses L2CS-Net
+> for gaze estimation, SCRFD on Hailo-8L for face detection acceleration, and a
+> four-point homography calibration to map gaze angles to screen coordinates.
+> Since the interface operates over regions, system performance is reported
+> using both pixel error and four-region classification accuracy.
